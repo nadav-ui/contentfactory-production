@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx create-next-app@14 . --typescript --tailwind --eslint --app --no-src-dir --import-alias \"@/*\" --yes)",
+      "Read(//c/Users/USER/Documents/**)",
+      "Bash(npx create-next-app@14 contentfactory-tmp --typescript --tailwind --eslint --app --no-src-dir --import-alias \"@/*\" --yes)",
+      "Bash(Get-Content \"C:\\\\Users\\\\USER\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-USER-Documents-contentfactory-ai\\\\c79f2ed8-a3d0-4c7c-82bc-797baa61465d\\\\tasks\\\\bxp4zt4k4.output\" -Wait -Tail 20)",
+      "Bash(Select-Object -First 40)",
+      "Bash(cp -r contentfactory-tmp/app contentfactory-ai/)",
+      "Bash(cp -r contentfactory-tmp/node_modules contentfactory-ai/)",
+      "Bash(cp contentfactory-tmp/package.json contentfactory-ai/)",
+      "Bash(cp contentfactory-tmp/package-lock.json contentfactory-ai/)",
+      "Bash(cp contentfactory-tmp/next.config.mjs contentfactory-ai/)",
+      "Bash(cp /c/Users/USER/Documents/contentfactory-tmp/package.json /c/Users/USER/Documents/contentfactory-ai/)",
+      "Bash(cp /c/Users/USER/Documents/contentfactory-tmp/package-lock.json /c/Users/USER/Documents/contentfactory-ai/)",
+      "Bash(cp /c/Users/USER/Documents/contentfactory-tmp/next.config.mjs /c/Users/USER/Documents/contentfactory-ai/)",
+      "Bash(cp /c/Users/USER/Documents/contentfactory-tmp/postcss.config.mjs /c/Users/USER/Documents/contentfactory-ai/)",
+      "Bash(cp /c/Users/USER/Documents/contentfactory-tmp/tailwind.config.ts /c/Users/USER/Documents/contentfactory-ai/)",
+      "Bash(npm install *)",
+      "Bash(npx shadcn@latest *)",
+      "Bash(npx tsc *)",
+      "Bash(npm run *)",
+      "Bash(node *)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:3000/login)",
+      "Bash(pkill -f \"next dev\")"
+    ]
+  }
+}
