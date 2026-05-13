@@ -78,7 +78,8 @@ export function TeamList({ members: initialMembers, clients, clientAccessMap: in
         toast.error(res.error ?? tr.inviteError);
         return;
       }
-      toast.success(tr.inviteSuccess);
+      const name = displayName.trim() || email.trim();
+      toast.success(`${name} הוזמן כ-${tr.roles[role]} — פעיל מיד!`);
       setEmail("");
       setDisplayName("");
       // refresh: reload page members via optimistic re-fetch is handled by revalidatePath

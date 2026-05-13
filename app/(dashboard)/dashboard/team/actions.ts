@@ -54,6 +54,7 @@ export async function inviteTeamMember(
       member_email: normalizedEmail,
       role,
       display_name: displayName?.trim() || null,
+      status: "active",
       permissions: getDefaultPermissions(role),
     })
     .select("invite_token")
