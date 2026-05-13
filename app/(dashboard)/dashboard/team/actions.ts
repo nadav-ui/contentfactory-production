@@ -2,7 +2,8 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
-import type { TeamMember, TeamRole } from "@/types/team";
+import { getDefaultPermissions } from "@/lib/permissions";
+import type { TeamMember, UserRole, UserPermissions, ClientAccess } from "@/types/team";
 
 export type TeamActionResult = { success: boolean; error?: string };
 export type InviteResult = TeamActionResult & { invite_token?: string };
@@ -32,7 +33,7 @@ export async function getTeamMembers(): Promise<TeamMember[]> {
 
 export async function inviteTeamMember(
   email: string,
-  role: TeamRole,
+  role: UserRole,
   displayName?: string
 ): Promise<InviteResult> {
   const supabase = await createClient();
@@ -53,6 +54,7 @@ export async function inviteTeamMember(
       member_email: normalizedEmail,
       role,
       display_name: displayName?.trim() || null,
+      permissions: getDefaultPermissions(role),
     })
     .select("invite_token")
     .single();
@@ -75,7 +77,6 @@ export async function resendInvite(memberId: string): Promise<InviteResult> {
 
   if (!user) return { success: false, error: "Unauthorized" };
 
-  // Regenerate token and reset to pending
   const { data, error } = await supabase
     .from("team_members")
     .update({
@@ -93,6 +94,60 @@ export async function resendInvite(memberId: string): Promise<InviteResult> {
 
   revalidatePath("/dashboard/team");
   return { success: true, invite_token: data.invite_token };
+}
+
+// ─── Role & Permissions ───────────────────────────────────────────────────────
+
+export async function updateTeamMemberRole(
+  memberId: string,
+  role: UserRole
+): Promise<TeamActionResult> {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return { success: false, error: "Unauthorized" };
+
+  const { error } = await supabase
+    .from("team_members")
+    .update({
+      role,
+      permissions: getDefaultPermissions(role),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", memberId)
+    .eq("organization_owner", user.id);
+
+  if (error) return { success: false, error: error.message };
+
+  revalidatePath("/dashboard/team");
+  return { success: true };
+}
+
+export async function updateTeamMemberPermissions(
+  memberId: string,
+  permissions: UserPermissions
+): Promise<TeamActionResult> {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return { success: false, error: "Unauthorized" };
+
+  const { error } = await supabase
+    .from("team_members")
+    .update({ permissions, updated_at: new Date().toISOString() })
+    .eq("id", memberId)
+    .eq("organization_owner", user.id);
+
+  if (error) return { success: false, error: error.message };
+
+  revalidatePath("/dashboard/team");
+  return { success: true };
 }
 
 // ─── Status Management ────────────────────────────────────────────────────────
@@ -134,6 +189,78 @@ export async function removeTeamMember(memberId: string): Promise<TeamActionResu
     .from("team_members")
     .delete()
     .eq("id", memberId)
+    .eq("organization_owner", user.id);
+
+  if (error) return { success: false, error: error.message };
+
+  revalidatePath("/dashboard/team");
+  return { success: true };
+}
+
+// ─── Client Access ────────────────────────────────────────────────────────────
+
+export async function getClientAccessList(): Promise<ClientAccess[]> {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return [];
+
+  const { data, error } = await supabase
+    .from("client_access")
+    .select("*")
+    .eq("organization_owner", user.id);
+
+  if (error) throw new Error(error.message);
+  return (data ?? []) as ClientAccess[];
+}
+
+export async function grantClientAccess(
+  clientUserId: string,
+  clientRecordId: string
+): Promise<TeamActionResult> {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return { success: false, error: "Unauthorized" };
+
+  const { error } = await supabase.from("client_access").insert({
+    client_user_id: clientUserId,
+    client_record_id: clientRecordId,
+    organization_owner: user.id,
+  });
+
+  if (error) {
+    if (error.code === "23505") return { success: false, error: "הגישה כבר קיימת" };
+    return { success: false, error: error.message };
+  }
+
+  revalidatePath("/dashboard/team");
+  return { success: true };
+}
+
+export async function revokeClientAccess(
+  clientUserId: string,
+  clientRecordId: string
+): Promise<TeamActionResult> {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return { success: false, error: "Unauthorized" };
+
+  const { error } = await supabase
+    .from("client_access")
+    .delete()
+    .eq("client_user_id", clientUserId)
+    .eq("client_record_id", clientRecordId)
     .eq("organization_owner", user.id);
 
   if (error) return { success: false, error: error.message };

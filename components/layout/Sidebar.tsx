@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Users, Sparkles, History, Menu, X, LogOut, LayoutDashboard, Brain } from "lucide-react";
+import { Users, Sparkles, History, Menu, X, LogOut, LayoutDashboard, Brain, UsersRound } from "lucide-react";
 import { logout } from "@/app/(auth)/actions";
 import { Button } from "@/components/ui/button";
 import { useLangContext } from "@/lib/LangContext";
@@ -24,6 +24,7 @@ function NavContent({ userName, onNavigate }: { userName?: string; onNavigate?: 
     { href: "/dashboard/generate", label: tr.navGenerate, icon: Sparkles },
     { href: "/dashboard/history", label: tr.navHistory, icon: History },
     { href: "/dashboard/learning", label: tr.navLearning, icon: Brain },
+    { href: "/dashboard/team", label: tr.navTeam, icon: UsersRound },
   ];
 
   return (
