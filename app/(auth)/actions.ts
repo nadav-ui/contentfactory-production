@@ -1,49 +1,33 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
+const COOKIE_NAME = "cf-access";
+const COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax" as const,
+  maxAge: 60 * 60 * 24 * 30,
+  path: "/",
+};
+
 export async function login(formData: FormData) {
-  const supabase = await createClient();
-
-  const { error } = await supabase.auth.signInWithPassword({
-    email: formData.get("email") as string,
-    password: formData.get("password") as string,
-  });
-
-  if (error) {
-    return { error: error.message };
-  }
-
-  const next = (formData.get("next") as string) || "/dashboard";
-  redirect(next);
-}
-
-export async function register(formData: FormData) {
-  const supabase = await createClient();
-
-  const email = formData.get("email") as string;
   const password = formData.get("password") as string;
-  const fullName = formData.get("fullName") as string;
 
-  const { error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-      data: { full_name: fullName },
-    },
-  });
-
-  if (error) {
-    return { error: error.message };
+  if (!password || password !== process.env.SHARED_PASSWORD) {
+    return { error: "סיסמה שגויה" };
   }
+
+  const cookieStore = await cookies();
+  cookieStore.set(COOKIE_NAME, password, COOKIE_OPTIONS);
 
   const next = (formData.get("next") as string) || "/dashboard";
   redirect(next);
 }
 
 export async function logout() {
-  const supabase = await createClient();
-  await supabase.auth.signOut();
+  const cookieStore = await cookies();
+  cookieStore.delete(COOKIE_NAME);
   redirect("/login");
 }

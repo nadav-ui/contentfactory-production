@@ -1,6 +1,6 @@
 "use server";
 
-import { createClient as createSupabaseClient } from "@/lib/supabase/server";
+import { createServiceClient as createSupabaseClient } from "@/lib/supabase/service";
 import { revalidatePath } from "next/cache";
 import type { Client, Platform, DisclaimerMode } from "@/types/client";
 
@@ -12,13 +12,7 @@ function urlOrNull(formData: FormData, key: string): string | null {
 }
 
 export async function getClients(): Promise<Client[]> {
-  const supabase = await createSupabaseClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) return [];
+  const supabase = createSupabaseClient();
 
   const { data, error } = await supabase
     .from("clients")
@@ -30,13 +24,7 @@ export async function getClients(): Promise<Client[]> {
 }
 
 export async function createClient(formData: FormData): Promise<ActionResult> {
-  const supabase = await createSupabaseClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) return { success: false, error: "Unauthorized" };
+  const supabase = createSupabaseClient();
 
   const name = (formData.get("name") as string)?.trim();
   const profession = (formData.get("profession") as string)?.trim();
@@ -53,7 +41,7 @@ export async function createClient(formData: FormData): Promise<ActionResult> {
     .filter(Boolean);
 
   const { error } = await supabase.from("clients").insert({
-    user_id: user.id,
+    user_id: process.env.AGENCY_USER_ID!,
     name,
     profession,
     description: (formData.get("description") as string)?.trim() || null,
@@ -90,7 +78,7 @@ export async function updateClient(
   id: string,
   formData: FormData
 ): Promise<ActionResult> {
-  const supabase = await createSupabaseClient();
+  const supabase = createSupabaseClient();
 
   const name = (formData.get("name") as string)?.trim();
   const profession = (formData.get("profession") as string)?.trim();
@@ -143,7 +131,7 @@ export async function updateClient(
 }
 
 export async function deleteClient(id: string): Promise<ActionResult> {
-  const supabase = await createSupabaseClient();
+  const supabase = createSupabaseClient();
 
   const { error } = await supabase.from("clients").delete().eq("id", id);
 

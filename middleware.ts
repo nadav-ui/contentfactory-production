@@ -1,65 +1,23 @@
-import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/login", "/register", "/auth"];
+const COOKIE_NAME = "cf-access";
 
-function isPublic(pathname: string) {
-  return PUBLIC_PATHS.some((p) => pathname.startsWith(p));
-}
-
-function isAuthPage(pathname: string) {
-  return pathname.startsWith("/login") || pathname.startsWith("/register");
-}
-
-export async function middleware(request: NextRequest) {
-  let supabaseResponse = NextResponse.next({ request });
-
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll();
-        },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value }) =>
-            request.cookies.set(name, value)
-          );
-          supabaseResponse = NextResponse.next({ request });
-          cookiesToSet.forEach(({ name, value, options }) =>
-            supabaseResponse.cookies.set(name, value, options)
-          );
-        },
-      },
-    }
-  );
-
-  let user = null;
-  try {
-    const { data } = await supabase.auth.getUser();
-    user = data.user;
-  } catch {
-    // If auth check fails, treat as unauthenticated
-  }
-
+export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Unauthenticated user trying to reach a protected route → /login
-  if (!user && !isPublic(pathname)) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    return NextResponse.redirect(url);
+  const granted =
+    request.cookies.get(COOKIE_NAME)?.value === process.env.SHARED_PASSWORD;
+
+  if (pathname.startsWith("/login")) {
+    if (granted) return NextResponse.redirect(new URL("/dashboard", request.url));
+    return NextResponse.next();
   }
 
-  // Authenticated user trying to reach login/register → /dashboard
-  if (user && isAuthPage(pathname)) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/dashboard";
-    return NextResponse.redirect(url);
+  if (!granted) {
+    return NextResponse.redirect(new URL("/login", request.url));
   }
 
-  return supabaseResponse;
+  return NextResponse.next();
 }
 
 export const config = {
