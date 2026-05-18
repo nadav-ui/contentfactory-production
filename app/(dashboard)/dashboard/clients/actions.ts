@@ -23,7 +23,6 @@ export async function getClients(): Promise<Client[]> {
   const { data, error } = await supabase
     .from("clients")
     .select("*")
-    .eq("user_id", user.id)
     .order("created_at", { ascending: false });
 
   if (error) throw new Error(error.message);

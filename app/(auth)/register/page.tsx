@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +16,7 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const { lang, setLang } = useLang();
   const tr = t[lang];
+  const next = useSearchParams().get("next") ?? "";
 
   async function handleSubmit(formData: FormData) {
     setLoading(true);
@@ -44,6 +46,7 @@ export default function RegisterPage() {
         </CardHeader>
         <CardContent>
           <form action={handleSubmit} className="space-y-4">
+            {next && <input type="hidden" name="next" value={next} />}
             <div className="space-y-2">
               <Label htmlFor="fullName">{tr.fullName}</Label>
               <Input id="fullName" name="fullName" type="text" required />

@@ -15,7 +15,8 @@ export async function login(formData: FormData) {
     return { error: error.message };
   }
 
-  redirect("/dashboard");
+  const next = (formData.get("next") as string) || "/dashboard";
+  redirect(next);
 }
 
 export async function register(formData: FormData) {
@@ -37,7 +38,8 @@ export async function register(formData: FormData) {
     return { error: error.message };
   }
 
-  redirect("/dashboard");
+  const next = (formData.get("next") as string) || "/dashboard";
+  redirect(next);
 }
 
 export async function logout() {

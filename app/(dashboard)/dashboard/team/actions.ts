@@ -318,24 +318,23 @@ export async function acceptInvite(token: string): Promise<TeamActionResult> {
 
   const { data: member, error: fetchError } = await supabase
     .from("team_members")
-    .select("id, status")
+    .select("id, status, member_user_id")
     .eq("invite_token", token)
     .single();
 
   if (fetchError || !member) return { success: false, error: "קישור ההזמנה אינו תקף" };
-  if (member.status === "active") return { success: false, error: "ההזמנה כבר אושרה" };
   if (member.status === "suspended") return { success: false, error: "ההזמנה הושעתה" };
+  if (member.member_user_id) return { success: false, error: "ההזמנה כבר אושרה" };
 
   const { error } = await supabase
     .from("team_members")
     .update({
       member_user_id: user.id,
-      status: "active",
       accepted_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     })
     .eq("invite_token", token)
-    .eq("status", "pending");
+    .is("member_user_id", null);
 
   if (error) return { success: false, error: error.message };
 
